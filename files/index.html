@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Regulaminator – wersja 0.5</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#1F3A5F; --blue:#2E5C8A; --bg:#F4F6F9; --card:#FFFFFF; --text:#1F2937; --muted:#6B7280;
+  --line:#DDDDDD; --line2:#EAEAEE; --chip:#F8FAFA; --chipline:#BFC0CB; --soft:#F4F6F9;
+  --avatar-me:#DCE9F7; --avatar-bot:#2E5C8A; --ok:#2F7D4F; --bad:#B91C1C;
+  --tag-ok-bg:#DCE9F7; --tag-ok:#1F3A5F; --tag-no-bg:#ECEDEF; --tag-no:#374151;
+  --shadow:0 1px 2px rgba(0,0,0,.11),0 1px 3px rgba(0,0,0,.13);
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --navy:#BBD3F0; --blue:#4C86BD; --bg:#10151C; --card:#18202B; --text:#E5E7EB; --muted:#9CA3AF;
+  --line:#2B3645; --line2:#2B3645; --chip:#1D2633; --chipline:#3A4659; --soft:#131A23;
+  --avatar-me:#1E3350; --avatar-bot:#4C86BD; --ok:#6FBF8B; --bad:#FCA5A5;
+  --tag-ok-bg:#1E3350; --tag-ok:#BBD3F0; --tag-no-bg:#2B3340; --tag-no:#D1D5DB;
+  --shadow:0 1px 3px rgba(0,0,0,.5); color-scheme:dark; }}
+:root[data-theme="dark"]{
+  --navy:#BBD3F0; --blue:#4C86BD; --bg:#10151C; --card:#18202B; --text:#E5E7EB; --muted:#9CA3AF;
+  --line:#2B3645; --line2:#2B3645; --chip:#1D2633; --chipline:#3A4659; --soft:#131A23;
+  --avatar-me:#1E3350; --avatar-bot:#4C86BD; --ok:#6FBF8B; --bad:#FCA5A5;
+  --tag-ok-bg:#1E3350; --tag-ok:#BBD3F0; --tag-no-bg:#2B3340; --tag-no:#D1D5DB;
+  --shadow:0 1px 3px rgba(0,0,0,.5); color-scheme:dark; }
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:"Montserrat",Arial,Helvetica,sans-serif}
+button{font:inherit;cursor:pointer}
+.app{display:flex;gap:24px;height:100%;padding:20px}
+
+/* ---- sidebar (Figma: Sidebar 0:96) ---- */
+.side{width:300px;flex:0 0 300px;background:var(--card);border:3px solid var(--line2);border-radius:16px;box-shadow:0 4px 6px rgba(15,11,11,.1);display:flex;flex-direction:column;padding:22px 20px;overflow:auto}
+.side-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;gap:10px}
+.brand{font-weight:700;font-size:20px;color:var(--navy);line-height:1.15}
+.brand small{display:block;font-weight:500;font-size:12px;color:var(--muted)}
+.iconbtn{width:46px;height:46px;flex:0 0 46px;border:2px solid var(--navy);border-radius:6px;background:transparent;color:var(--navy);display:flex;align-items:center;justify-content:center}
+.nav{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--chip);border:2px solid var(--chipline);border-radius:6px;padding:14px 14px;margin-bottom:10px;color:var(--text);font-size:16px}
+.nav.on{border-color:var(--navy);color:var(--navy);font-weight:600}
+.nav svg{flex:0 0 22px}
+.recent-h{font-size:13px;color:var(--muted);margin:16px 2px 8px}
+.recent{display:flex;flex-direction:column;gap:8px;margin-bottom:24px}
+.rq{width:100%;text-align:right;background:var(--chip);border:.5px solid var(--line);border-radius:6px;padding:12px 14px;font-size:14px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.recent-empty{font-size:13px;color:var(--muted);padding:2px}
+.me{margin-top:auto;background:#1F3A5F;border-radius:10px;padding:12px 14px;display:flex;gap:12px;align-items:center;color:#F9FAFA}
+.me .av{width:40px;height:40px;flex:0 0 40px;border-radius:8px;background:#DCE9F7;color:#1F3A5F;font-weight:700;display:flex;align-items:center;justify-content:center}
+.me small{display:block;font-size:12px;font-weight:500;opacity:.85}
+.me b{font-size:15px;font-weight:600}
+
+/* ---- main ---- */
+main{flex:1;min-width:0;display:flex;flex-direction:column;height:100%}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.vtitle{font-size:22px;font-weight:600;color:var(--navy);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topicons{display:flex;gap:10px}
+.ghost{width:44px;height:44px;border:0;background:transparent;color:var(--blue);display:flex;align-items:center;justify-content:center;border-radius:8px}
+.ghost:hover{background:var(--soft)}
+.mobile-only{display:none}
+.view{flex:1;min-height:0;display:flex;flex-direction:column}
+.hidden{display:none!important}
+
+/* messages (Figma: Main Message Box 0:142 / 0:145) */
+.msgs{flex:1;min-height:0;overflow:auto;padding:4px 4px 16px;display:flex;flex-direction:column;gap:18px}
+.msg{display:flex;gap:12px;align-items:flex-end;max-width:760px}
+.msg.user{align-self:flex-end;flex-direction:row-reverse}
+.msg.bot{align-self:flex-start}
+.av{width:40px;height:40px;flex:0 0 40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px}
+.msg.user .av{background:var(--avatar-me);color:#1F3A5F}
+.msg.bot .av{background:var(--avatar-bot);color:#fff}
+.bubble{background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);padding:16px 22px;position:relative;font-size:16px;line-height:1.5;color:var(--text);overflow-wrap:anywhere;min-width:0}
+.msg.user .bubble{border-right:6px solid #1F3A5F}
+.msg.bot .bubble{border-left:6px solid var(--blue)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .msg.user .bubble{border-right-color:var(--navy)}}
+.bubble p{margin:0 0 8px}
+.bubble p:last-child{margin-bottom:0}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:4px;margin-bottom:10px}
+.tag.ok{background:var(--tag-ok-bg);color:var(--tag-ok)}
+.tag.no{background:var(--tag-no-bg);color:var(--tag-no)}
+.src{background:var(--soft);border-radius:6px;padding:9px 12px;margin-top:12px;font-size:14px}
+.src b{color:var(--navy)}
+.warn{margin-top:10px;font-size:13px;color:var(--muted);line-height:1.45}
+.err{color:var(--bad)}
+.chips{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.chip{text-align:left;background:var(--chip);border:2px solid var(--chipline);border-radius:6px;padding:10px 14px;color:var(--text);font-size:15px}
+.chip:hover{border-color:var(--navy)}
+.typing{display:inline-flex;gap:5px}
+.typing i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:b 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,80%,100%{opacity:.25}40%{opacity:1}}
+@media (prefers-reduced-motion: reduce){.typing i{animation:none;opacity:.6}}
+
+/* composer (Figma: Outer 0:132 / Main Message Box 0:133) */
+.composer{background:var(--chip);border:2px solid #E0E0E0;border-radius:12px;padding:2px}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .composer{border-color:var(--line)}}
+.composer-in{background:var(--card);border:2px solid var(--navy);border-radius:10px;display:flex;align-items:center;gap:10px;padding:10px 12px 10px 20px;box-shadow:0 1px 1px rgba(0,0,0,.13)}
+.composer textarea{flex:1;border:0;outline:0;resize:none;background:transparent;color:var(--text);font:inherit;font-size:17px;font-weight:500;line-height:1.5;min-height:28px;max-height:140px;padding:8px 0}
+.composer textarea::placeholder{color:#8a8a8a}
+.send{width:48px;height:48px;flex:0 0 48px;border:0;background:transparent;color:var(--navy);display:flex;align-items:center;justify-content:center;border-radius:8px}
+.send:disabled{opacity:.4;cursor:default}
+.send:not(:disabled):hover{background:var(--soft)}
+
+/* cards for test / stats */
+.scrollv{flex:1;min-height:0;overflow:auto;padding:4px}
+.card{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--blue);border-radius:10px;box-shadow:var(--shadow);padding:18px 22px;margin-bottom:16px}
+.card h2{font-size:17px;margin:0 0 8px;color:var(--navy)}
+.sub{color:var(--muted);font-size:14px;line-height:1.5;margin:0 0 12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{background:#1F3A5F;color:#fff;border:0;border-radius:6px;padding:11px 20px;font-weight:600;font-size:15px}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .btn{background:var(--blue)}}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.sec{background:var(--chip);color:var(--text);border:2px solid var(--chipline)}
+.lbl{font-size:13px;color:var(--muted);margin:0 0 8px}
+.tablewrap{overflow-x:auto;margin-top:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+th{background:var(--soft);font-size:13px}
+td.s-ok{color:var(--ok);font-weight:600;white-space:nowrap}
+td.s-no{color:var(--muted);font-weight:600;white-space:nowrap}
+.stat{display:flex;gap:22px;flex-wrap:wrap;margin:6px 0 10px;font-size:14px}
+.stat b{display:block;font-size:24px;color:var(--navy)}
+.bar{height:8px;background:var(--soft);border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:4px 0 6px}
+.bar i{display:block;height:100%;background:var(--blue)}
+ul.plain{margin:6px 0 0;padding-left:18px;font-size:14px;line-height:1.6}
+.note{font-size:12px;color:var(--muted);line-height:1.5;margin-top:10px}
+
+/* responsive: sidebar becomes a drawer */
+@media (max-width:860px){
+  .app{padding:12px;gap:0}
+  .side{position:fixed;z-index:20;top:12px;bottom:12px;left:12px;width:min(300px,82vw);transform:translateX(-120%);transition:transform .2s}
+  .side.open{transform:none}
+  .mobile-only{display:flex}
+  .shade{position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:15}
+  .msg{max-width:100%}
+  .vtitle{font-size:18px}
+  .topbar .row{flex-wrap:nowrap;min-width:0}
+  .bubble{padding:14px 16px}
+}
+@media (prefers-reduced-motion: reduce){.side{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="side" aria-label="Menu">
+    <div class="side-top">
+      <div class="brand">Regulaminator<small>Akademia Leona Koźmińskiego · wersja 0.5</small></div>
+      <button class="iconbtn mobile-only" id="closeSide" aria-label="Zamknij menu" title="Menu">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+    <button class="nav on" data-v="chat">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>
+      Nowa rozmowa
+    </button>
+    <button class="nav" data-v="test">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 12l3 3 5-6"/></svg>
+      Test na danych
+    </button>
+    <button class="nav" data-v="stat">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 16v-4M12 16V8M16 16v-6"/></svg>
+      Podsumowanie
+    </button>
+    <div class="recent-h">Ostatnie pytania</div>
+    <div class="recent" id="recent"><div class="recent-empty">Tu pojawią się Twoje pytania z tej rozmowy.</div></div>
+    <div class="me">
+      <div class="av">R</div>
+      <div><small>Odpowiadam na podstawie</small><b>Regulaminu i Statutu ALK</b></div>
+    </div>
+  </aside>
+
+  <main>
+    <div class="topbar">
+      <div class="row" style="gap:10px">
+        <button class="iconbtn mobile-only" id="openSide" aria-label="Otwórz menu">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <div class="vtitle" id="vtitle">Zapytaj o zasady studiów</div>
+      </div>
+      <div class="topicons">
+        <button class="ghost" id="clear" title="Wyczyść rozmowę" aria-label="Wyczyść rozmowę">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <section class="view" id="v-chat">
+      <div class="msgs" id="msgs" aria-live="polite"></div>
+      <div class="composer">
+        <div class="composer-in">
+          <textarea id="q" rows="1" maxlength="500" placeholder="Wpisz pytanie…" aria-label="Twoje pytanie"></textarea>
+          <button class="send" id="go" aria-label="Wyślij" title="Wyślij">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 4l17 8-17 8 3-8-3-8z"/><path d="M7 12h14"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="note">Źródła: Regulamin studiów ALK (uchwała Senatu nr 46 – 2025/2026, obowiązuje od 1 października 2026 r.) i rozdział Statutu ALK o studiach i studentach. Odpowiedzi nie zastępują dziekanatu.</div>
+    </section>
+
+    <section class="view hidden" id="v-test">
+      <div class="scrollv">
+        <div class="card">
+          <h2>Test na danych</h2>
+          <p class="sub">W aplikacji jest plik z 20 pytaniami studentów i kluczem: jaki status i jaki paragraf powinien wyjść przy każdym pytaniu. Klucz przygotowałem ręcznie z regulaminem. Bot odpowiada na pytania po kolei, a aplikacja porównuje wynik z kluczem. Można też wczytać własny plik CSV.</p>
+          <p class="lbl">Dane: <span id="src">wbudowany plik (20 pytań z kluczem)</span></p>
+          <div class="row" style="margin-bottom:10px"><input type="file" id="file" accept=".csv,text/csv" style="font-size:14px;max-width:100%"></div>
+          <p class="warn" style="margin:0 0 14px">Własny plik CSV: kolumny nr, pytanie, temat. Opcjonalnie oczekiwany_status i oczekiwana_podstawa, wtedy aplikacja porówna wyniki.</p>
+          <div class="row">
+            <button class="btn" id="run">Uruchom test</button>
+            <button class="btn sec" id="dl" disabled>Pobierz wyniki (CSV)</button>
+          </div>
+          <p class="warn" id="prog"></p>
+          <div class="tablewrap"><table id="tbl" class="hidden">
+            <thead><tr><th>Nr</th><th>Pytanie</th><th>Status</th><th>Podstawa</th><th>Klucz</th><th>Zgodne?</th><th>Odpowiedź</th></tr></thead>
+            <tbody id="tb"></tbody>
+          </table></div>
+        </div>
+        <div class="card">
+          <h2>Jak sprawdzam wyniki ręcznie</h2>
+          <ul class="plain">
+            <li>Patrzę na kolumnę „Zgodne?”. Przy niezgodnych sprawdzam, kto ma rację: bot czy mój klucz.</li>
+            <li>Biorę kilka wierszy ze statusem „ok” i czytam podany paragraf w regulaminie, czy odpowiedź naprawdę z niego wynika.</li>
+            <li>Sprawdzam, czy pytania o opłaty, raty i numer konta mają status „poza” albo „brak”, bo tego nie ma w dokumentach.</li>
+            <li>Pytanie o parking ma wyjść jako „brak”. Jeśli bot na nie odpowie, znaczy że zgaduje.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="view hidden" id="v-stat">
+      <div class="scrollv">
+        <div class="card">
+          <h2>Podsumowanie pytań</h2>
+          <p class="sub">Każde zadane pytanie zapisuje się w tej przeglądarce razem z datą i statusem odpowiedzi. Podsumowanie pokazuje, o co pytano najczęściej i ile pytań wychodzi poza dokumenty. Dane zostają tylko na tym urządzeniu. Nie wpisuj w pytaniu danych osobowych.</p>
+          <div id="statBox"><p class="warn">Wczytuję…</p></div>
+        </div>
+        <div class="card">
+          <h2>Po co to jest</h2>
+          <p class="sub" style="margin:0">To jest krok, który dzieje się sam. Po każdym pytaniu aplikacja dopisuje wiersz do zapisu w przeglądarce i od razu przelicza podsumowanie z ostatnich 7 dni. Dziekanat nie musi niczego liczyć ręcznie, żeby zobaczyć, czego brakuje w informacjach dla studentów.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="shade hidden" id="shade"></div>
+
+<script>
+var PYTANIA = [{"nr": 1, "pytanie": "Ile zajęć mogę powtarzać w jednym roku akademickim?", "temat": "powtarzanie", "oczekiwany_status": "ok", "oczekiwana_podstawa": "§ 22"}, {"nr": 2, "pytanie": "Do kiedy trzeba złożyć wniosek o powtarzanie zajęć?", "temat": "powtarzanie", "oczekiwany_status": "ok", "oczekiwana_podstawa": "§ 22"}, {"nr": 3, "pytanie": "Co się stanie, jeśli nie zaliczę powtarzanych zajęć?", "temat": "powtarzanie", "oczekiwany_status": "ok", "oczekiwana_podstawa": "§ 22"}, {"nr": 4, "pytanie": "Ile mam terminów na zaliczenie albo egzamin?", "temat": "zaliczenia", "oczekiwany_status": "ok", "oczekiwana_podstawa": "§ 14"}, {"nr": 5, "pytanie": "Co się dzieje, jeśli nie przyjdę na egzamin w pierwszym terminie?", "temat": "zaliczenia", "oczekiwany_status": "ok", "oczekiwana_podstawa": "§ 14"}, {"nr": 6, "pytanie": "W jakim czasie dostanę wyniki egzaminu?", "temat": "zaliczenia", "oczekiwany_status": "ok", "oczekiwana_podstawa": "§ 14"}, {"nr": 7, "pytanie": "Kiedy mogę poprosić o egzamin komisyjny i ile mam na to czasu?", "temat": "zaliczenia", "oczekiwany_status": "ok", "oczekiwana_podstawa": "§ 20"}, {"nr": 8, "pytanie": "Jakie oceny są w skali ocen i czy ocena pozytywna jest ostateczna?", "temat": "oceny", "oczekiwany_status": "ok", "oczekiwana_podstawa": "§ 16"}, {"nr": 9, "pytanie": "W jakich sytuacjach mogę dostać urlop od zajęć?", "temat": "urlop", "oczekiwany_status": "ok", "oczekiwana_podstawa": "§ 33"}, {"nr": 10, "pytanie": "Czy w czasie urlopu mogę przystępować do egzaminów?", "temat": "urlop", "oczekiwany_status": "ok", "oczekiwana_podstawa": "§ 33"}, {"nr": 11, "pytanie": "W jakich przypadkach rektor skreśla studenta z listy studentów?", "temat": "skreslenie", "oczekiwany_status": "ok", "oczekiwana_podstawa": "§ 24"}, {"nr": 12, "pytanie": "Czy po skreśleniu mogę wrócić na studia?", "temat": "wznowienie", "oczekiwany_status": "ok", "oczekiwana_podstawa": "§ 25"}, {"nr": 13, "pytanie": "Do kiedy trzeba złożyć pracę dyplomową?", "temat": "dyplom", "oczekiwany_status": "ok", "oczekiwana_podstawa": "§ 37"}, {"nr": 14, "pytanie": "Ile punktów ECTS trzeba mieć, żeby skończyć studia pierwszego stopnia?", "temat": "dyplom", "oczekiwany_status": "ok", "oczekiwana_podstawa": "§ 39"}, {"nr": 15, "pytanie": "Czy pracę zawodową można zaliczyć jako praktykę?", "temat": "praktyki", "oczekiwany_status": "ok", "oczekiwana_podstawa": "§ 17"}, {"nr": 16, "pytanie": "Kto może studiować według indywidualnej organizacji studiów?", "temat": "ios", "oczekiwany_status": "ok", "oczekiwana_podstawa": "§ 26"}, {"nr": 17, "pytanie": "Jak mogę rozłożyć opłatę za studia na raty?", "temat": "oplaty", "oczekiwany_status": "poza", "oczekiwana_podstawa": "§ 44"}, {"nr": 18, "pytanie": "Gdzie znajdę numer konta do wpłat za studia?", "temat": "oplaty", "oczekiwany_status": "poza", "oczekiwana_podstawa": "§ 44"}, {"nr": 19, "pytanie": "Jakie są kryteria przyznawania stypendium socjalnego?", "temat": "stypendia", "oczekiwany_status": "poza", "oczekiwana_podstawa": "§ 45"}, {"nr": 20, "pytanie": "Gdzie jest najbliższy parking przy uczelni?", "temat": "inne", "oczekiwany_status": "brak", "oczekiwana_podstawa": ""}];
+
+
+var $ = function(id){ return document.getElementById(id); };
+function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+var sampleFn = null, db = null, busy = false, results = [], recent = [];
+
+/* ---------- navigation ---------- */
+var TITLES = { chat: "Zapytaj o zasady studiów", test: "Test na danych", stat: "Podsumowanie pytań" };
+function closeSide(){ $("side").classList.remove("open"); $("shade").classList.add("hidden"); }
+function openSide(){ $("side").classList.add("open"); $("shade").classList.remove("hidden"); }
+function view(name){
+  ["chat","test","stat"].forEach(function(n){ $("v-" + n).classList.toggle("hidden", n !== name); });
+  document.querySelectorAll(".nav").forEach(function(b){ b.classList.toggle("on", b.dataset.v === name); });
+  $("vtitle").textContent = TITLES[name];
+  $("clear").classList.toggle("hidden", name !== "chat");
+  closeSide();
+  if (name === "stat") loadStats();
+}
+document.querySelectorAll(".nav").forEach(function(b){
+  b.onclick = function(){ if (b.dataset.v === "chat" && !$("v-chat").classList.contains("hidden")) resetChat(); view(b.dataset.v); };
+});
+$("openSide").onclick = openSide;
+$("closeSide").onclick = function(){ if (window.matchMedia("(max-width:860px)").matches) closeSide(); };
+$("shade").onclick = closeSide;
+
+/* ---------- chat ---------- */
+function el(tag, cls, txt){ var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+function scrollDown(){ var m = $("msgs"); m.scrollTop = m.scrollHeight; }
+function addUser(text){
+  var row = el("div", "msg user"); row.appendChild(el("div", "av", "Ty"));
+  var b = el("div", "bubble"); b.appendChild(el("p", "", text)); row.appendChild(b);
+  $("msgs").appendChild(row); scrollDown();
+}
+function addBot(){
+  var row = el("div", "msg bot"); row.appendChild(el("div", "av", "R"));
+  var b = el("div", "bubble"); row.appendChild(b); $("msgs").appendChild(row); scrollDown();
+  return b;
+}
+function welcome(){
+  var b = addBot();
+  b.appendChild(el("p", "", "Cześć! Odpowiadam na pytania o zasady studiów w ALK na podstawie Regulaminu studiów i rozdziału Statutu o studiach i studentach. Zawsze podaję paragraf."));
+  b.appendChild(el("p", "", "Możesz zacząć od jednego z tych pytań:"));
+  var c = el("div", "chips");
+  ["Ile zajęć mogę powtarzać w roku akademickim?", "Kiedy mogę dostać urlop od zajęć?", "Jak rozłożyć opłatę za studia na raty?"].forEach(function(q){
+    var x = el("button", "chip", q); x.onclick = function(){ ask(q); }; c.appendChild(x);
+  });
+  b.appendChild(c);
+}
+function resetChat(){ $("msgs").innerHTML = ""; welcome(); }
+$("clear").onclick = resetChat;
+
+function fillAnswer(b, out){
+  b.innerHTML = "";
+  var tag = el("span", "tag " + (out.status === "ok" ? "ok" : "no"),
+    out.status === "ok" ? "Odpowiedź z dokumentów" : out.status === "poza" ? "Poza regulaminem" : "Brak w dokumentach");
+  b.appendChild(tag);
+  b.appendChild(el("p", "", out.odpowiedz));
+  if (out.podstawa){
+    var s = el("div", "src");
+    s.appendChild(el("b", "", out.status === "ok" ? "Podstawa: " : "Co wiadomo z dokumentów: "));
+    s.appendChild(document.createTextNode(/statut/i.test(out.podstawa) ? out.podstawa : ("Regulamin studiów, " + out.podstawa.replace(/^Regulamin studiów,?\s*/i, ""))));
+    b.appendChild(s);
+  }
+  b.appendChild(el("div", "warn", out.status === "ok"
+    ? "Sprawdź przepis w oryginale. Przy terminach i decyzjach potwierdź w dziekanacie."
+    : "Nie zgaduję. Jeśli informacji nie ma w dokumentach, mówię o tym wprost."));
+}
+function fillError(b, msg){ b.innerHTML = ""; b.appendChild(el("p", "err", msg)); }
+
+function addRecent(q){
+  recent = [q].concat(recent.filter(function(x){ return x !== q; })).slice(0, 6);
+  var box = $("recent"); box.innerHTML = "";
+  recent.forEach(function(x){ var r = el("button", "rq", x); r.title = x; r.onclick = function(){ view("chat"); ask(x); }; box.appendChild(r); });
+}
+
+function parseReply(r){
+  var obj = null;
+  if (r && typeof r === "object" && !Array.isArray(r) && ("status" in r)) obj = r;
+  else {
+    var txt = String(r || "").replace(/```json|```/g, "").trim();
+    var i = txt.indexOf("{"), j = txt.lastIndexOf("}");
+    if (i >= 0 && j > i){ try { obj = JSON.parse(txt.slice(i, j + 1)); } catch(e){ obj = null; } }
+  }
+  if (!obj || !obj.odpowiedz) return null;
+  var st = (obj.status === "ok" || obj.status === "poza") ? obj.status : "brak";
+  return { status: st, odpowiedz: String(obj.odpowiedz), podstawa: obj.podstawa ? String(obj.podstawa) : "" };
+}
+async function askModel(question){
+  var r = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: question }) });
+  if (r.status === 429){ var e = new Error("rate"); e.code = "rate_limited"; throw e; }
+  if (!r.ok) throw new Error("http " + r.status);
+  return parseReply(await r.json());
+}
+async function logQuestion(question, status){
+  try {
+    var arr = JSON.parse(localStorage.getItem("regulaminator-pytania") || "[]");
+    arr.push({ pytanie: question.slice(0, 300), status: status, kiedy: Date.now() });
+    localStorage.setItem("regulaminator-pytania", JSON.stringify(arr.slice(-500)));
+  } catch(e){}
+}
+async function ask(question){
+  question = (question || "").trim();
+  if (!question || busy) return;
+  $("q").value = ""; autoGrow();
+  addUser(question); addRecent(question);
+  var b = addBot();
+  if (!sampleFn){ fillError(b, "Ta strona potrzebuje dostępu do Claude. Otwórz ją w claude.ai i zezwól na dostęp."); return; }
+  busy = true; $("go").disabled = true;
+  b.innerHTML = '<span class="typing" aria-label="Szukam w dokumentach"><i></i><i></i><i></i></span>';
+  try {
+    var out = await askModel(question);
+    if (out){ fillAnswer(b, out); logQuestion(question, out.status); }
+    else fillError(b, "Nie udało się odczytać odpowiedzi. Spróbuj jeszcze raz.");
+  } catch(e){
+    var c = e && e.code;
+    fillError(b, c === "not_granted" ? "Nie ma zgody na użycie Claude, więc nie mogę odpowiedzieć."
+      : c === "rate_limited" ? "Za dużo pytań naraz. Poczekaj chwilę." : "Coś poszło nie tak. Spróbuj jeszcze raz.");
+  } finally { busy = false; $("go").disabled = false; scrollDown(); }
+}
+function autoGrow(){ var t = $("q"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 140) + "px"; }
+$("q").addEventListener("input", autoGrow);
+$("go").onclick = function(){ ask($("q").value); };
+$("q").addEventListener("keydown", function(e){ if (e.key === "Enter" && !e.shiftKey){ e.preventDefault(); ask($("q").value); } });
+
+/* ---------- test on data ---------- */
+function paraNum(x){ var m = String(x || "").match(/§\s*(\d+)/); return m ? m[1] : ""; }
+function zgodne(p, out){
+  if (!p.oczekiwany_status) return null;
+  if (!out) return false;
+  if (out.status !== p.oczekiwany_status) return false;
+  if (p.oczekiwany_status === "brak") return true;
+  return paraNum(out.podstawa) === paraNum(p.oczekiwana_podstawa);
+}
+function parseCSV(text){
+  var rows = [], row = [], f = "", q = false;
+  text = text.replace(/^\ufeff/, "");
+  for (var i = 0; i < text.length; i++){
+    var c = text[i];
+    if (q){ if (c === '"'){ if (text[i+1] === '"'){ f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ","){ row.push(f); f = ""; }
+    else if (c === "\n" || c === "\r"){ if (c === "\r" && text[i+1] === "\n") i++; row.push(f); rows.push(row); row = []; f = ""; }
+    else f += c;
+  }
+  if (f.length || row.length){ row.push(f); rows.push(row); }
+  rows = rows.filter(function(r){ return r.some(function(x){ return x.trim(); }); });
+  if (!rows.length) return [];
+  var head = rows[0].map(function(h){ return h.trim().toLowerCase(); });
+  var ix = function(n){ return head.indexOf(n); };
+  if (ix("pytanie") < 0) return null;
+  return rows.slice(1).map(function(r, k){
+    var get = function(n){ var i = ix(n); return i >= 0 ? (r[i] || "").trim() : ""; };
+    return { nr: get("nr") || String(k + 1), pytanie: get("pytanie"), temat: get("temat"),
+             oczekiwany_status: get("oczekiwany_status"), oczekiwana_podstawa: get("oczekiwana_podstawa") };
+  }).filter(function(x){ return x.pytanie; }).slice(0, 50);
+}
+$("file").addEventListener("change", function(){
+  var f = this.files && this.files[0]; if (!f) return;
+  var rd = new FileReader();
+  rd.onload = function(){
+    var list = parseCSV(String(rd.result || ""));
+    if (!list){ $("prog").textContent = "W pliku nie ma kolumny „pytanie”."; return; }
+    if (!list.length){ $("prog").textContent = "Plik jest pusty."; return; }
+    PYTANIA = list;
+    $("src").textContent = f.name + " (" + list.length + " pytań" + (list[0].oczekiwany_status ? ", z kluczem" : ", bez klucza") + ")";
+    $("prog").textContent = "Wczytano plik. Kliknij „Uruchom test”.";
+    $("tb").innerHTML = ""; $("tbl").classList.add("hidden"); results = []; $("dl").disabled = true;
+  };
+  rd.readAsText(f, "utf-8");
+});
+function addRow(p, out){
+  $("tbl").classList.remove("hidden");
+  var tr = document.createElement("tr");
+  function td(txt, cls){ var e = document.createElement("td"); e.textContent = txt; if (cls) e.className = cls; return e; }
+  tr.appendChild(td(p.nr));
+  tr.appendChild(td(p.pytanie));
+  tr.appendChild(td(out ? out.status : "błąd", out && out.status === "ok" ? "s-ok" : "s-no"));
+  tr.appendChild(td(out ? out.podstawa : ""));
+  var z = zgodne(p, out);
+  tr.appendChild(td(p.oczekiwany_status ? (p.oczekiwany_status + (p.oczekiwana_podstawa ? ", " + p.oczekiwana_podstawa : "")) : "–"));
+  tr.appendChild(td(z === null ? "–" : (z ? "tak" : "nie"), z ? "s-ok" : "s-no"));
+  tr.appendChild(td(out ? out.odpowiedz : "nie udało się"));
+  $("tb").appendChild(tr);
+}
+$("run").onclick = async function(){
+  if (busy) return;
+  if (!sampleFn){ $("prog").textContent = "Ta strona potrzebuje dostępu do Claude."; return; }
+  busy = true; $("run").disabled = true; $("dl").disabled = true; $("go").disabled = true;
+  $("tb").innerHTML = ""; results = [];
+  for (var i = 0; i < PYTANIA.length; i++){
+    var p = PYTANIA[i];
+    $("prog").textContent = "Pytanie " + (i + 1) + " z " + PYTANIA.length + "…";
+    var out = null;
+    try { out = await askModel(p.pytanie); }
+    catch(e){
+      if (e && e.code === "rate_limited"){ $("prog").textContent = "Limit zapytań, czekam 20 sekund…"; await sleep(20000); try { out = await askModel(p.pytanie); } catch(e2){ out = null; } }
+      else out = null;
+    }
+    if (i < PYTANIA.length - 1) await sleep(6500);
+    var zz = zgodne(p, out);
+    results.push({ nr: p.nr, pytanie: p.pytanie, temat: p.temat,
+      status: out ? out.status : "blad", podstawa: out ? out.podstawa : "",
+      oczekiwany_status: p.oczekiwany_status || "", oczekiwana_podstawa: p.oczekiwana_podstawa || "",
+      zgodne: zz === null ? "" : (zz ? "tak" : "nie"), odpowiedz: out ? out.odpowiedz : "" });
+    addRow(p, out);
+  }
+  var ok = results.filter(function(r){ return r.status === "ok"; }).length;
+  var poza = results.filter(function(r){ return r.status === "poza"; }).length;
+  var brak = results.filter(function(r){ return r.status === "brak"; }).length;
+  var zk = results.filter(function(r){ return r.zgodne; });
+  var zt = zk.filter(function(r){ return r.zgodne === "tak"; }).length;
+  $("prog").textContent = "Gotowe: " + results.length + " pytań. Z dokumentów: " + ok + ", poza regulaminem: " + poza + ", brak w dokumentach: " + brak + "."
+    + (zk.length ? " Zgodne z kluczem: " + zt + " z " + zk.length + "." : "") + " Teraz sprawdź kilka paragrafów ręcznie.";
+  busy = false; $("run").disabled = false; $("dl").disabled = false; $("go").disabled = false;
+};
+$("dl").onclick = async function(){
+  if (!results.length) return;
+  var esc = function(v){ return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; };
+  var lines = ["nr,pytanie,temat,status,podstawa,oczekiwany_status,oczekiwana_podstawa,zgodne,odpowiedz"];
+  results.forEach(function(r){ lines.push([r.nr, r.pytanie, r.temat, r.status, r.podstawa, r.oczekiwany_status, r.oczekiwana_podstawa, r.zgodne, r.odpowiedz].map(esc).join(",")); });
+  var csv = "\ufeff" + lines.join("\r\n");
+  try {
+    var blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "wyniki_testu.csv";
+    document.body.appendChild(a); a.click(); a.remove();
+  } catch(e){ $("prog").textContent = "Nie udało się pobrać pliku w tej przeglądarce."; }
+};
+
+/* ---------- stats ---------- */
+async function loadStats(){
+  var box = $("statBox");
+  box.innerHTML = '<p class="warn">Wczytuję…</p>';
+  try {
+    var all = JSON.parse(localStorage.getItem("regulaminator-pytania") || "[]").filter(function(v){ return v && v.kiedy; });
+    if (!all.length){ box.innerHTML = '<p class="warn">Nie ma jeszcze zapisanych pytań. Zadaj pytanie w rozmowie.</p>'; return; }
+    var tyg = all.filter(function(v){ return Date.now() - v.kiedy < 7 * 86400000; });
+    var ok = tyg.filter(function(v){ return v.status === "ok"; }).length;
+    var poza = tyg.filter(function(v){ return v.status === "poza"; }).length;
+    var brak = tyg.filter(function(v){ return v.status === "brak"; }).length;
+    box.innerHTML = "";
+    var st = el("div", "stat");
+    [[tyg.length, "pytań w ostatnich 7 dniach"], [ok, "z dokumentów"], [poza, "poza regulaminem"], [brak, "brak odpowiedzi"], [all.length, "wszystkich pytań"]].forEach(function(x){
+      var d = el("div"); d.appendChild(el("b", "", String(x[0]))); d.appendChild(document.createTextNode(x[1])); st.appendChild(d);
+    });
+    box.appendChild(st);
+    var share = tyg.length ? Math.round((poza + brak) * 100 / tyg.length) : 0;
+    var bar = el("div", "bar"); var fill = el("i"); fill.style.width = share + "%"; bar.appendChild(fill); box.appendChild(bar);
+    box.appendChild(el("p", "warn", share + "% pytań z tego tygodnia nie ma odpowiedzi w regulaminie ani w statucie. To są tematy, które warto opisać studentom osobno."));
+    box.appendChild(el("p", "lbl", "Ostatnie pytania"));
+    var ul = el("ul", "plain");
+    all.slice().sort(function(a, b){ return b.kiedy - a.kiedy; }).slice(0, 5).forEach(function(v){
+      ul.appendChild(el("li", "", new Date(v.kiedy).toLocaleDateString("pl-PL") + " – " + String(v.pytanie || "") + " (" + String(v.status || "") + ")"));
+    });
+    box.appendChild(ul);
+  } catch(e){ box.innerHTML = '<p class="warn">Nie udało się wczytać podsumowania.</p>'; }
+}
+
+/* ---------- start ---------- */
+welcome();
+sampleFn = true;
+</script>
+</body>
+</html>
