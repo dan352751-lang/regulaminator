@@ -139,6 +139,8 @@ ul.plain{margin:6px 0 0;padding-left:18px;font-size:14px;line-height:1.6}
   .topbar .row{flex-wrap:nowrap;min-width:0}
   .bubble{padding:14px 16px}
 }
+.copy{margin-top:10px;background:transparent;border:2px solid var(--chipline);color:var(--muted);border-radius:6px;padding:7px 12px;font-size:13px;font-weight:500}
+.copy:hover{border-color:var(--blue);color:var(--blue)}
 @media (prefers-reduced-motion: reduce){.side{transition:none}}
 </style>
 </head>
@@ -314,8 +316,24 @@ function fillAnswer(b, out){
   b.appendChild(el("div", "warn", out.status === "ok"
     ? "Sprawdź przepis w oryginale. Przy terminach i decyzjach potwierdź w dziekanacie."
     : "Nie zgaduję. Jeśli informacji nie ma w dokumentach, mówię o tym wprost."));
+  var cp = el("button", "copy", "Kopiuj odpowiedź");
+  cp.onclick = function(){
+    var t = out.odpowiedz + (out.podstawa ? "\n\nPodstawa: " + out.podstawa : "");
+    try { navigator.clipboard.writeText(t); cp.textContent = "Skopiowane"; setTimeout(function(){ cp.textContent = "Kopiuj odpowiedź"; }, 1800); }
+    catch(e){ cp.textContent = "Nie udało się skopiować"; }
+  };
+  b.appendChild(cp);
 }
-function fillError(b, msg){ b.innerHTML = ""; b.appendChild(el("p", "err", msg)); }
+function fillError(b, msg, question){
+  b.innerHTML = "";
+  b.appendChild(el("p", "err", msg));
+  if (question){
+    var c = el("div", "chips");
+    var x = el("button", "chip", "Spróbuj jeszcze raz");
+    x.onclick = function(){ ask(question); };
+    c.appendChild(x); b.appendChild(c);
+  }
+}
 
 function addRecent(q){
   recent = [q].concat(recent.filter(function(x){ return x !== q; })).slice(0, 6);
@@ -338,7 +356,8 @@ function parseReply(r){
 async function askModel(question){
   var r = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: question }) });
   if (r.status === 429){ var e = new Error("rate"); e.code = "rate_limited"; throw e; }
-  if (!r.ok) throw new Error("http " + r.status);
+  if (r.status === 504){ var e2 = new Error("timeout"); e2.code = "timeout"; throw e2; }
+  if (!r.ok){ var e3 = new Error("http " + r.status); e3.code = "server"; throw e3; }
   return parseReply(await r.json());
 }
 async function logQuestion(question, status){
@@ -354,17 +373,17 @@ async function ask(question){
   $("q").value = ""; autoGrow();
   addUser(question); addRecent(question);
   var b = addBot();
-  if (!sampleFn){ fillError(b, "Ta strona potrzebuje dostępu do Claude. Otwórz ją w claude.ai i zezwól na dostęp."); return; }
   busy = true; $("go").disabled = true;
   b.innerHTML = '<span class="typing" aria-label="Szukam w dokumentach"><i></i><i></i><i></i></span>';
   try {
     var out = await askModel(question);
     if (out){ fillAnswer(b, out); logQuestion(question, out.status); }
-    else fillError(b, "Nie udało się odczytać odpowiedzi. Spróbuj jeszcze raz.");
+    else fillError(b, "Odpowiedź przyszła w złym formacie. Zadaj pytanie jeszcze raz.", question);
   } catch(e){
     var c = e && e.code;
-    fillError(b, c === "not_granted" ? "Nie ma zgody na użycie Claude, więc nie mogę odpowiedzieć."
-      : c === "rate_limited" ? "Za dużo pytań naraz. Poczekaj chwilę." : "Coś poszło nie tak. Spróbuj jeszcze raz.");
+    fillError(b, c === "rate_limited" ? "Za dużo pytań w krótkim czasie. Poczekaj kilkanaście sekund."
+      : c === "timeout" ? "Model odpowiada dłużej niż zwykle i nie zdążył. Spróbuj jeszcze raz."
+      : "Nie udało się połączyć z modelem. Sprawdź internet i spróbuj jeszcze raz.", question);
   } finally { busy = false; $("go").disabled = false; scrollDown(); }
 }
 function autoGrow(){ var t = $("q"); t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 140) + "px"; }
@@ -434,7 +453,6 @@ function addRow(p, out){
 }
 $("run").onclick = async function(){
   if (busy) return;
-  if (!sampleFn){ $("prog").textContent = "Ta strona potrzebuje dostępu do Claude."; return; }
   busy = true; $("run").disabled = true; $("dl").disabled = true; $("go").disabled = true;
   $("tb").innerHTML = ""; results = [];
   for (var i = 0; i < PYTANIA.length; i++){
