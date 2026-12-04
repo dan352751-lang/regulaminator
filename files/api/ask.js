@@ -36,7 +36,7 @@ module.exports = async (req, res) => {
   } catch (e) {}
   if (!q) return res.status(400).json({ error: "empty" });
 
-  const model = process.env.GEMINI_MODEL || "gemini-flash-lite-latest";
+  const model = process.env.GEMINI_MODEL_OVERRIDE || "gemini-flash-lite-latest";
   const system = PROMPT + "\n\n=== DOKUMENTY ===\n" + DOC + "\n=== KONIEC DOKUMENTÓW ===";
   const payload = {
     systemInstruction: { parts: [{ text: system }] },
