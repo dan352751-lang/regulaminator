@@ -12,6 +12,19 @@ function parse(text) {
   } catch (e) { return null; }
 }
 
+async function callGemini(model, key, payload) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 40000);
+  try {
+    return await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify(payload),
+      signal: ctl.signal,
+    });
+  } finally { clearTimeout(timer); }
+}
+
 module.exports = async (req, res) => {
   if (req.method !== "POST") return res.status(405).json({ error: "method" });
   const key = process.env.GEMINI_API_KEY;
@@ -23,27 +36,31 @@ module.exports = async (req, res) => {
   } catch (e) {}
   if (!q) return res.status(400).json({ error: "empty" });
 
-  const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+  const model = process.env.GEMINI_MODEL || "gemini-flash-lite-latest";
   const system = PROMPT + "\n\n=== DOKUMENTY ===\n" + DOC + "\n=== KONIEC DOKUMENTÓW ===";
   const payload = {
     systemInstruction: { parts: [{ text: system }] },
     contents: [{ role: "user", parts: [{ text: "Pytanie studenta:\n" + q }] }],
-    generationConfig: { temperature: 0.2, responseMimeType: "application/json" },
+    generationConfig: { temperature: 0.2, maxOutputTokens: 1200, responseMimeType: "application/json" },
   };
   try {
-    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify(payload),
-    });
+    let r = await callGemini(model, key, payload);
+    if (r.status === 503 || r.status === 500) {
+      await new Promise((x) => setTimeout(x, 2000));
+      r = await callGemini(model, key, payload);
+    }
     if (r.status === 429) return res.status(429).json({ error: "rate_limited" });
-    if (!r.ok) return res.status(502).json({ error: "upstream", status: r.status });
+    if (!r.ok) {
+      let msg = "";
+      try { msg = ((await r.json()).error || {}).message || ""; } catch (e) {}
+      return res.status(502).json({ error: "upstream", status: r.status, model: model, message: String(msg).slice(0, 200) });
+    }
     const j = await r.json();
     const text = ((j.candidates || [])[0] || {}).content?.parts?.map((p) => p.text || "").join("") || "";
     const out = parse(text);
-    if (!out) return res.status(502).json({ error: "bad_format" });
+    if (!out) return res.status(502).json({ error: "bad_format", sample: text.slice(0, 200) });
     return res.status(200).json(out);
   } catch (e) {
-    return res.status(502).json({ error: "fetch" });
+    return res.status(504).json({ error: e && e.name === "AbortError" ? "timeout" : "fetch" });
   }
 };
