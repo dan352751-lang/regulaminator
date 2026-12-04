@@ -14,7 +14,7 @@ function parse(text) {
 
 async function callGemini(model, key, payload) {
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), 40000);
+  const timer = setTimeout(() => ctl.abort(), 25000);
   try {
     return await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
       method: "POST",
@@ -43,17 +43,22 @@ module.exports = async (req, res) => {
     contents: [{ role: "user", parts: [{ text: "Pytanie studenta:\n" + q }] }],
     generationConfig: { temperature: 0.2, maxOutputTokens: 1200, responseMimeType: "application/json" },
   };
+  const fallback = "gemini-2.0-flash";
+  const plan = [[model, 0], [model, 1500], [fallback, 2500]];
   try {
-    let r = await callGemini(model, key, payload);
-    if (r.status === 503 || r.status === 500) {
-      await new Promise((x) => setTimeout(x, 2000));
-      r = await callGemini(model, key, payload);
+    let r = null, used = model;
+    for (let i = 0; i < plan.length; i++) {
+      if (plan[i][1]) await new Promise((x) => setTimeout(x, plan[i][1]));
+      used = plan[i][0];
+      try { r = await callGemini(used, key, payload); }
+      catch (err) { if (i === plan.length - 1) throw err; continue; }
+      if (r.status !== 503 && r.status !== 500) break;
     }
     if (r.status === 429) return res.status(429).json({ error: "rate_limited" });
     if (!r.ok) {
       let msg = "";
       try { msg = ((await r.json()).error || {}).message || ""; } catch (e) {}
-      return res.status(502).json({ error: "upstream", status: r.status, model: model, message: String(msg).slice(0, 200) });
+      return res.status(502).json({ error: "upstream", status: r.status, model: used, message: String(msg).slice(0, 200) });
     }
     const j = await r.json();
     const text = ((j.candidates || [])[0] || {}).content?.parts?.map((p) => p.text || "").join("") || "";
